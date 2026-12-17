@@ -3,6 +3,30 @@ on:
   schedule:
     - cron: "30 9 * * 1-5"   # 台灣時間週一到週五 17:30
   workflow_dispatch:
+    inputs:
+      SCOPE:
+        description: "篩選範圍"
+        default: "上市+上櫃"
+        type: choice
+        options: ["上市+上櫃", "上市", "上櫃"]
+      MIN_PRICE:
+        description: "股價門檻(元)"
+        default: "20"
+      BULL_DAYS:
+        description: "均線多頭天數"
+        default: "3"
+      ATR_PERIOD:
+        description: "ATR期數"
+        default: "14"
+      MIN_LOTS:
+        description: "成交量低標(張)"
+        default: "200"
+      MAX_LOTS:
+        description: "成交量高標(張，0=不限)"
+        default: "0"
+      MIN_CAP:
+        description: "市值門檻(億元，0=不限)"
+        default: "0"
 permissions:
   contents: write
 jobs:
@@ -15,6 +39,14 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python screener.py
+        env:
+          SCOPE: ${{ inputs.SCOPE }}
+          MIN_PRICE: ${{ inputs.MIN_PRICE }}
+          BULL_DAYS: ${{ inputs.BULL_DAYS }}
+          ATR_PERIOD: ${{ inputs.ATR_PERIOD }}
+          MIN_LOTS: ${{ inputs.MIN_LOTS }}
+          MAX_LOTS: ${{ inputs.MAX_LOTS }}
+          MIN_CAP: ${{ inputs.MIN_CAP }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
