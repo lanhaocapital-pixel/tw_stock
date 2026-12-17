@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: pip install pandas requests yfinance
       - run: python screener.py
         env:
           SCOPE: ${{ inputs.SCOPE }}
