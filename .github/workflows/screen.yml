@@ -1,55 +1,42 @@
-name: daily-screen
+name: screen
+
 on:
   schedule:
-    - cron: "30 9 * * 1-5"   # 台灣時間週一到週五 17:30
-  workflow_dispatch:
+    - cron: "0 16 * * *"    # 台灣時間 00:00 (UTC 16:00)
+    - cron: "30 4 * * *"    # 台灣時間 12:30 (UTC 04:30)
+  workflow_dispatch:         # 手機上可手動按「Run workflow」
     inputs:
-      SCOPE:
-        description: "篩選範圍"
-        default: "上市+上櫃"
-        type: choice
-        options: ["上市+上櫃", "上市", "上櫃"]
-      MIN_PRICE:
-        description: "股價門檻(元)"
-        default: "20"
-      BULL_DAYS:
-        description: "均線多頭天數"
-        default: "3"
-      ATR_PERIOD:
-        description: "ATR期數"
-        default: "14"
-      MIN_LOTS:
-        description: "成交量低標(張)"
-        default: "200"
-      MAX_LOTS:
-        description: "成交量高標(張，0=不限)"
-        default: "0"
-      MIN_CAP:
-        description: "市值門檻(億元，0=不限)"
-        default: "0"
+      new_high_days: { description: "幾天內創52週新高", default: "20" }
+      bull_days:     { description: "多頭排列至少天數", default: "3" }
+      min_lots:      { description: "成交量(張)大於", default: "1000" }
+      min_mcap:      { description: "市值下限(億), 0=不限", default: "0" }
+      gain_ratio:    { description: "今日價為多頭排列第一天的幾%, 0=不限", default: "0" }
+
 permissions:
   contents: write
+
 jobs:
-  screen:
+  run:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install pandas requests yfinance
-      - run: python screener.py
+          python-version: "3.11"
+      - run: pip install yfinance pandas requests lxml
+      - run: python scan.py
         env:
-          SCOPE: ${{ inputs.SCOPE }}
-          MIN_PRICE: ${{ inputs.MIN_PRICE }}
-          BULL_DAYS: ${{ inputs.BULL_DAYS }}
-          ATR_PERIOD: ${{ inputs.ATR_PERIOD }}
-          MIN_LOTS: ${{ inputs.MIN_LOTS }}
-          MAX_LOTS: ${{ inputs.MAX_LOTS }}
-          MIN_CAP: ${{ inputs.MIN_CAP }}
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results
-          git diff --cached --quiet || git commit -m "update screen results"
+          NEW_HIGH_DAYS: ${{ inputs.new_high_days || '20' }}
+          BULL_DAYS: ${{ inputs.bull_days || '3' }}
+          MIN_LOTS: ${{ inputs.min_lots || '1000' }}
+          MIN_MCAP: ${{ inputs.min_mcap || '0' }}
+          GAIN_RATIO: ${{ inputs.gain_ratio || '0' }}
+      - name: Commit results
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "update results" || echo "no changes"
+          git pull --rebase
           git push
